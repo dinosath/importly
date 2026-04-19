@@ -1,0 +1,121 @@
+[tools]
+rust = "stable"
+node = "22"
+
+[env]
+DATABASE_URL = "postgres://importly:importly@localhost:5432/importly"
+DATABASE_URL_TEST = "postgres://importly:importly@localhost:5433/importly_test"
+
+# ── Build ────────────────────────────────────────────────────
+
+[tasks.build]
+description = "Build everything"
+depends = ["build:backend", "build:frontend"]
+
+[tasks."build:backend"]
+description = "Build the Rust backend in release mode"
+run = "cargo build --release -p importly-server"
+
+[tasks."build:backend:debug"]
+description = "Build the Rust backend in debug mode"
+run = "cargo build -p importly-server"
+
+[tasks."build:frontend"]
+description = "Build the frontend web components"
+dir = "packages/importly-core"
+run = ["npm install", "npm run build"]
+
+# ── Dev ──────────────────────────────────────────────────────
+
+[tasks.dev]
+description = "Start dev database and run the server"
+depends = ["dev:db"]
+run = "cargo run -p importly-server"
+
+[tasks."dev:db"]
+description = "Start development PostgreSQL"
+run = "docker-compose up -d"
+
+[tasks."dev:frontend"]
+description = "Start Vite dev server with API proxy"
+dir = "packages/importly-core"
+run = "npm run dev"
+
+# ── Test ─────────────────────────────────────────────────────
+
+[tasks.test]
+description = "Run all tests"
+depends = ["test:unit", "test:integration"]
+
+[tasks."test:unit"]
+description = "Run Rust unit tests"
+run = "cargo test"
+
+[tasks."test:integration"]
+description = "Run Playwright integration tests (builds and starts fullstack Docker image)"
+depends = ["test:integration:setup"]
+dir = "tests/integration"
+run = "npx playwright test"
+
+[tasks."test:integration:setup"]
+description = "Build and start test containers (db + fullstack app)"
+run = "docker-compose -f tests/integration/docker-compose.test.yml up --build --wait"
+
+[tasks."test:integration:teardown"]
+description = "Stop test containers"
+run = "docker-compose -f tests/integration/docker-compose.test.yml down"
+
+[tasks."test:playwright:install"]
+description = "Install Playwright browsers"
+dir = "tests/integration"
+run = ["npm install", "npx playwright install chromium"]
+
+# ── Lint / Check ─────────────────────────────────────────────
+
+[tasks.check]
+description = "Run cargo check"
+run = "cargo check --workspace"
+
+[tasks.clippy]
+description = "Run clippy lints"
+run = "cargo clippy --workspace -- -D warnings"
+
+[tasks.fmt]
+description = "Format Rust code"
+run = "cargo fmt --all"
+
+[tasks."fmt:check"]
+description = "Check Rust formatting"
+run = "cargo fmt --all -- --check"
+
+# ── Docker ───────────────────────────────────────────────────
+
+[tasks."docker:backend"]
+description = "Build backend Docker image (Debian)"
+run = "docker build -f docker/backend.Dockerfile -t importly-backend:latest ."
+
+[tasks."docker:backend:alpine"]
+description = "Build backend Docker image (Alpine)"
+run = "docker build -f docker/backend-alpine.Dockerfile -t importly-backend:alpine ."
+
+[tasks."docker:frontend"]
+description = "Build frontend Docker image"
+run = "docker build -f docker/frontend.Dockerfile -t importly-frontend:latest ."
+
+[tasks."docker:fullstack"]
+description = "Build fullstack Docker image"
+run = "docker build -f docker/fullstack.Dockerfile -t importly:latest ."
+
+[tasks."docker:all"]
+description = "Build all Docker images"
+depends = ["docker:backend", "docker:backend:alpine", "docker:frontend", "docker:fullstack"]
+
+# ── Clean ────────────────────────────────────────────────────
+
+[tasks.clean]
+description = "Clean build artifacts"
+run = [
+  "cargo clean",
+  "rm -rf packages/importly-core/dist",
+  "rm -rf tests/integration/test-results",
+]

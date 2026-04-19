@@ -1,0 +1,16 @@
+{
+  "name": "importly-integration-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "test:setup": "docker-compose -f docker-compose.test.yml up --build --wait",
+    "test:teardown": "docker-compose -f docker-compose.test.yml down",
+    "test:ci": "npm run test:setup && npm test; npm run test:teardown"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.48.0",
+    "typescript": "^5.5.0"
+  }
+}
